@@ -62,7 +62,7 @@
   details td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
   details td:first-child{width:30%;background:#FAF7F2}
   .err{color:var(--err);font-size:13px;margin-top:6px}
-  .ok{color:var(--leaf);font-size:14px;font-weight:600;margin:0 0 12px}
+  .ok{color:var(--leaf);font-size:14px;font-weight:600;margin:0 0 12px;padding:0 4px}
   .bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,rgba(251,246,238,0));padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
   .btn{display:block;width:100%;height:52px;border:0;border-radius:14px;background:var(--orange);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;line-height:52px}
   .btn:hover{background:var(--orange-dark)}
@@ -208,7 +208,7 @@
       <div><span>입금 계좌</span><b id="doneBank"></b></div>
     </div>
     <button type="button" class="copy" data-copy-bank>계좌번호 복사</button>
-    <p class="note" style="margin-top:18px">입금이 확인되면 순서대로 보내드릴게요.<br>주문번호와 연락처로 언제든 주문을 조회·수정할 수 있어요.</p>
+    <p class="note" style="margin-top:18px">입금이 확인되면 순서대로 보내드릴게요.<br>주문하신 이름과 연락처로 언제든 주문을 조회·수정할 수 있어요.</p>
     <div class="btns"><button type="button" class="btn line" id="doneLookup">내 주문 보기</button></div>
   </section>
 
@@ -216,15 +216,16 @@
   <div id="lookupView" hidden>
     <section>
       <form id="lookupForm" novalidate>
-        <label for="lkNo">주문번호</label>
-        <input type="text" id="lkNo" placeholder="예) 261203-001" maxlength="20">
+        <label for="lkName">주문자 이름</label>
+        <input type="text" id="lkName" autocomplete="name" maxlength="30">
         <label for="lkPhone">주문할 때 쓴 연락처</label>
         <input type="tel" id="lkPhone" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
         <p class="err" id="errLookup"></p>
         <button type="submit" class="btn dark" id="lkBtn" style="margin-top:14px">주문 조회</button>
       </form>
     </section>
-    <section id="result" hidden></section>
+    <p class="ok" id="lkMsg" hidden></p>
+    <div id="results"></div>
   </div>
 
   <footer>문의 <a id="contactLink" href="tel:01086630250">010-8663-0250</a></footer>
@@ -244,7 +245,7 @@ let shop = null;
 const qty = {};
 const setters = {};
 let editing = null;   // 수정 중인 주문 { orderNo, phone, qtyEditable }
-let current = null;   // 조회된 주문
+let lastQuery = null; // 마지막 조회 { name, phone }
 
 async function api(payload) {
   const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
@@ -406,10 +407,10 @@ $('orderForm').addEventListener('submit', async e => {
     const r = await api(payload);
     if (editing) {
       stopEdit();
-      renderOrder(r.order, '주문을 수정했어요.');
       show('lookup');
+      await runLookup(lastQuery, '주문을 수정했어요.');
     } else {
-      remember(r.orderNo, payload.phone);
+      remember(payload.name, payload.phone);
       $('doneNo').textContent = r.orderNo;
       $('doneTotal').textContent = won(r.total);
       $('doneBank').textContent = r.bank;
@@ -459,32 +460,52 @@ function stopEdit() {
 $('editCancel').onclick = () => { stopEdit(); show('lookup'); };
 
 // ---------- 주문 조회 ----------
-function remember(no, phone) {
-  try { localStorage.setItem('gyul-last', JSON.stringify({ no, phone })); } catch (e) {}
+function remember(name, phone) {
+  try { localStorage.setItem('gyul-me', JSON.stringify({ name, phone })); } catch (e) {}
 }
 function recall() {
-  try { return JSON.parse(localStorage.getItem('gyul-last') || 'null'); } catch (e) { return null; }
+  try { return JSON.parse(localStorage.getItem('gyul-me') || 'null'); } catch (e) { return null; }
+}
+function prefillLookup() {
+  const me = recall();
+  if (me) { $('lkName').value = me.name; $('lkPhone').value = me.phone; }
+  return me;
 }
 
-$('lookupForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const no = $('lkNo').value.trim(), ph = $('lkPhone').value.trim();
+async function runLookup(q, okMsg) {
   const err = $('errLookup');
-  err.textContent = '';
-  if (!no) { err.textContent = '주문번호를 입력해 주세요.'; return; }
-  if (!validPhone(ph)) { err.textContent = '연락처를 확인해 주세요.'; return; }
   const btn = $('lkBtn');
+  err.textContent = '';
   btn.disabled = true; btn.textContent = '조회 중…';
   try {
-    const r = await api({ action: 'lookup', orderNo: no, phone: ph });
-    renderOrder(r.order);
+    const r = await api({ action: 'lookup', name: q.name, phone: q.phone });
+    lastQuery = q;
+    renderList(r.orders, okMsg);
   } catch (ex) {
-    $('result').hidden = true;
+    $('results').innerHTML = '';
+    $('lkMsg').hidden = true;
     err.textContent = netMsg(ex);
   } finally {
     btn.disabled = false; btn.textContent = '주문 조회';
   }
+}
+
+$('lookupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('lkName').value.trim(), phone = $('lkPhone').value.trim();
+  const err = $('errLookup');
+  if (!name) { err.textContent = '주문자 이름을 입력해 주세요.'; return; }
+  if (!validPhone(phone)) { err.textContent = '연락처를 확인해 주세요.'; return; }
+  runLookup({ name, phone });
 });
+
+function renderList(orders, okMsg) {
+  const box = $('results');
+  box.innerHTML = '';
+  $('lkMsg').hidden = !okMsg;
+  $('lkMsg').textContent = okMsg ? '✓ ' + okMsg : '';
+  orders.forEach(o => box.append(card(o)));
+}
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -498,13 +519,8 @@ function kv(box, k, v, strong) {
   box.append(row);
 }
 
-function renderOrder(o, okMsg) {
-  current = o;
-  $('lkNo').value = o.orderNo;
-  $('lkPhone').value = o.phone;
-  const box = $('result');
-  box.innerHTML = '';
-  if (okMsg) box.append(el('p', 'ok', '✓ ' + okMsg));
+function card(o) {
+  const box = el('section');
 
   const head = el('div', 'head');
   const left = el('div');
@@ -564,8 +580,8 @@ function renderOrder(o, okMsg) {
       if (!cx.dataset.armed) { cx.dataset.armed = '1'; cx.textContent = '한 번 더 누르면 취소돼요'; return; }
       cx.disabled = true; cx.textContent = '취소 중…';
       try {
-        const r = await api({ action: 'cancel', orderNo: o.orderNo, phone: o.phone });
-        renderOrder(r.order, '주문을 취소했어요.');
+        await api({ action: 'cancel', orderNo: o.orderNo, phone: o.phone });
+        await runLookup(lastQuery, `${o.orderNo} 주문을 취소했어요.`);
       } catch (ex) {
         cx.disabled = false; cx.textContent = '주문 취소'; delete cx.dataset.armed;
         $('errLookup').textContent = netMsg(ex);
@@ -579,31 +595,30 @@ function renderOrder(o, okMsg) {
   } else if (o.editable && !o.cancelable) {
     box.append(el('p', 'note', `입금 확인 후에는 배송지·메모만 수정할 수 있어요. 취소는 ${CONTACT}로 문의해 주세요.`));
   }
-  box.hidden = false;
+  return box;
 }
 
 // ---------- 공통 ----------
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy-bank]');
   if (!b) return;
-  const bank = (current && current.bank) || (shop && shop.bank) || '';
+  const bank = (shop && shop.bank) || '';
   const num = (bank.match(/[\d-]{6,}/) || [bank])[0];
   try { await navigator.clipboard.writeText(num); b.textContent = '복사했어요'; }
   catch (ex) { b.textContent = num; }
 });
 
 $('doneLookup').onclick = () => {
-  const last = recall();
-  if (last) { $('lkNo').value = last.no; $('lkPhone').value = last.phone; }
+  const me = prefillLookup();
   show('lookup');
   history.replaceState(null, '', '#lookup');
-  if (last) $('lookupForm').requestSubmit();
+  if (me) runLookup(me);
 };
+$('tabLookup').addEventListener('click', () => { if (!$('lkName').value) prefillLookup(); });
 
 load();
 if (location.hash === '#lookup') {
-  const last = recall();
-  if (last) { $('lkNo').value = last.no; $('lkPhone').value = last.phone; }
+  prefillLookup();
   show('lookup');
 }
 </script>
