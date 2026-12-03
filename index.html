@@ -183,6 +183,7 @@
         <div class="sum" style="margin-top:16px">
           <div><span>상품 금액</span><span id="sumSub">0원</span></div>
           <div><span>배송비</span><span id="sumShip">0원</span></div>
+          <div id="discRow" hidden><span>할인</span><span id="sumDisc">0원</span></div>
           <div class="total"><span>총 결제 금액</span><b id="sumTotal">0원</b></div>
         </div>
         <p class="note">주문 후 안내되는 계좌로 입금해 주시면 확인 후 보내드려요.</p>
@@ -343,16 +344,19 @@ function renderProducts() {
 }
 
 function totals() {
-  if (!shop) return { sub: 0, ship: 0, total: 0 };
+  if (!shop) return { sub: 0, ship: 0, disc: 0, total: 0 };
   const sub = shop.products.reduce((s, p) => s + p.price * (qty[p.name] || 0), 0);
   const ship = sub > 0 ? Number(shop.shippingFee) || 0 : 0;
-  return { sub, ship, total: sub + ship };
+  const disc = editing ? Number(editing.discount) || 0 : 0;
+  return { sub, ship, disc, total: Math.max(0, sub + ship - disc) };
 }
 
 function update() {
   const t = totals();
   $('sumSub').textContent = won(t.sub);
   $('sumShip').textContent = t.ship ? won(t.ship) : '무료';
+  $('discRow').hidden = !t.disc;
+  $('sumDisc').textContent = '−' + won(t.disc);
   $('sumTotal').textContent = won(t.total);
   const btn = $('submitBtn');
   btn.disabled = t.sub === 0;
@@ -469,7 +473,7 @@ function resetForm() {
 }
 
 function startEdit(o) {
-  editing = { orderNo: o.orderNo, phone: o.phone, qtyEditable: o.qtyEditable };
+  editing = { orderNo: o.orderNo, phone: o.phone, qtyEditable: o.qtyEditable, discount: o.discount || 0 };
   resetForm();
   (o.items || []).forEach(it => setters[it.name] && setters[it.name](it.qty));
   $('name').value = o.name; $('phone').value = o.phone;
@@ -585,7 +589,11 @@ function card(o) {
 
   const money = el('div', 'kv');
   kv(money, '주문 내역', o.itemText, true);
-  kv(money, '총 금액', won(o.total), true);
+  if (o.discount > 0) {
+    kv(money, '상품 금액', won(o.subtotal + o.shipping));
+    kv(money, '할인', '−' + won(o.discount));
+  }
+  kv(money, o.status === '입금대기' ? '입금 금액' : '총 금액', won(o.total), true);
   if (o.status === '입금대기') {
     kv(money, '입금 계좌', o.bank, true);
     kv(money, '입금자명', o.payer);
