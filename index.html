@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>귤 주문서</title>
+<meta name="description" content="올겨울 귤, 여기서 주문하세요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#FBF6EE; --card:#FFFFFF; --ink:#2A211A; --sub:#7A6E64; --line:#EDE4D8;
+    --orange:#F07A22; --orange-dark:#D9620E; --orange-soft:#FFF1E4; --leaf:#4F7A3A;
+    --err:#C8402F; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:520px;margin:0 auto;padding:28px 18px 120px}
+  header{text-align:center;padding:18px 0 26px}
+  .mark{width:64px;height:64px;margin:0 auto 14px;display:block}
+  h1{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0}
+  .notice{margin:14px auto 0;display:inline-block;background:var(--orange-soft);color:var(--orange-dark);font-size:13px;padding:6px 12px;border-radius:999px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;margin-bottom:14px}
+  h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  h2 .n{width:22px;height:22px;border-radius:50%;background:var(--orange);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+  .product{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+  .product:first-of-type{border-top:0;padding-top:2px}
+  .product .info{flex:1;min-width:0}
+  .product .pname{font-weight:600}
+  .product .pdesc{color:var(--sub);font-size:13px}
+  .product .price{font-weight:700;color:var(--orange-dark);margin-top:2px}
+  .stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stepper button{width:38px;height:38px;border:0;background:#fff;font-size:18px;color:var(--ink);cursor:pointer}
+  .stepper button:disabled{color:#ccc;cursor:default}
+  .stepper output{width:34px;text-align:center;font-weight:700}
+  .product.on .stepper{border-color:var(--orange)}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+  label:first-child{margin-top:0}
+  label .opt{color:var(--sub);font-weight:400}
+  input[type=text],input[type=tel],textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .15s}
+  input:focus,textarea:focus{border-color:var(--orange)}
+  input[readonly]{background:#FAF7F2}
+  textarea{resize:vertical;min-height:64px}
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+  .btn-sub{flex:0 0 auto;border:1px solid var(--ink);background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin:0 0 4px;cursor:pointer}
+  .check input{width:18px;height:18px;accent-color:var(--orange);margin:0}
+  .recv-fields[hidden]{display:none}
+  .sum div{display:flex;justify-content:space-between;padding:4px 0;color:var(--sub)}
+  .sum .total{color:var(--ink);font-weight:700;font-size:18px;border-top:1px dashed var(--line);margin-top:8px;padding-top:12px}
+  .sum .total b{color:var(--orange-dark)}
+  details{font-size:13px;color:var(--sub);margin-top:8px}
+  details summary{cursor:pointer}
+  details table{border-collapse:collapse;margin-top:8px;width:100%}
+  details td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+  details td:first-child{width:30%;background:#FAF7F2}
+  .err{color:var(--err);font-size:13px;margin-top:6px;min-height:0}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,rgba(251,246,238,0));padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  .bar button{display:block;width:100%;max-width:520px;margin:0 auto;height:56px;border:0;border-radius:14px;background:var(--orange);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(240,122,34,.28)}
+  .bar button:hover{background:var(--orange-dark)}
+  .bar button:disabled{background:#E2D6C8;box-shadow:none;cursor:default}
+  .done{text-align:center;padding:30px 20px}
+  .done h2{justify-content:center;font-size:22px;margin-bottom:6px}
+  .done .no{color:var(--sub);margin:0 0 22px}
+  .done .box{background:var(--orange-soft);border-radius:14px;padding:18px;text-align:left}
+  .done .box div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+  .done .box span{color:var(--sub);flex:0 0 auto}
+  .done .box b{text-align:right;word-break:keep-all}
+  .copy{margin-top:14px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}
+  .loading{color:var(--sub);text-align:center;padding:10px 0}
+  footer{text-align:center;color:var(--sub);font-size:12px;margin-top:24px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="36" r="22" fill="#F07A22"/>
+      <circle cx="25" cy="30" r="5" fill="#FFB26B" opacity=".55"/>
+      <path d="M32 15c0-4 2-7 5-8" stroke="#4F7A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M33 13c6-6 15-5 17-2-5 5-12 5-17 2z" fill="#4F7A3A"/>
+    </svg>
+    <h1 id="shopName">귤 주문서</h1>
+    <p class="lead">올겨울 새콤달콤한 귤, 여기서 주문하세요.</p>
+    <span class="notice" id="previewNote" hidden>미리보기 모드 · 실제 주문은 접수되지 않아요</span>
+  </header>
+
+  <form id="orderForm" novalidate>
+    <section>
+      <h2><span class="n">1</span>수량 선택</h2>
+      <div id="products"><p class="loading">상품을 불러오는 중…</p></div>
+      <p class="err" id="errItems"></p>
+    </section>
+
+    <section>
+      <h2><span class="n">2</span>주문자 정보</h2>
+      <label for="name">이름</label>
+      <input type="text" id="name" autocomplete="name" maxlength="30" required>
+      <label for="phone">연락처</label>
+      <input type="tel" id="phone" autocomplete="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" required>
+    </section>
+
+    <section>
+      <h2><span class="n">3</span>배송지</h2>
+      <label class="check"><input type="checkbox" id="same" checked> 주문자와 받는 분이 같아요</label>
+      <div class="recv-fields" id="recvFields" hidden>
+        <label for="recvName">받는 분 이름</label>
+        <input type="text" id="recvName" maxlength="30">
+        <label for="recvPhone">받는 분 연락처</label>
+        <input type="tel" id="recvPhone" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
+      </div>
+      <label for="zip">주소</label>
+      <div class="row">
+        <input type="text" id="zip" placeholder="우편번호" readonly>
+        <button type="button" class="btn-sub" id="findAddr">주소 찾기</button>
+      </div>
+      <input type="text" id="addr" placeholder="주소 찾기를 눌러 주세요" readonly style="margin-top:8px">
+      <input type="text" id="addr2" placeholder="상세주소 (동·호수 등)" maxlength="100" style="margin-top:8px">
+      <label for="memo">배송 메모 <span class="opt">(선택)</span></label>
+      <textarea id="memo" maxlength="200" placeholder="예) 문 앞에 놓아 주세요"></textarea>
+    </section>
+
+    <section>
+      <h2><span class="n">4</span>결제</h2>
+      <label for="payer">입금자명 <span class="opt">(주문자와 다를 때만)</span></label>
+      <input type="text" id="payer" maxlength="30">
+      <div class="sum" style="margin-top:16px">
+        <div><span>상품 금액</span><span id="sumSub">0원</span></div>
+        <div><span>배송비</span><span id="sumShip">0원</span></div>
+        <div class="total"><span>총 결제 금액</span><b id="sumTotal">0원</b></div>
+      </div>
+      <p style="font-size:13px;color:var(--sub);margin:12px 0 0">주문 후 안내되는 계좌로 입금해 주시면 확인 후 보내드려요.</p>
+    </section>
+
+    <section>
+      <label class="check"><input type="checkbox" id="agree"> 개인정보 수집·이용에 동의합니다 (필수)</label>
+      <details>
+        <summary>자세히 보기</summary>
+        <table>
+          <tr><td>수집 항목</td><td>이름, 연락처, 배송 주소, 입금자명</td></tr>
+          <tr><td>이용 목적</td><td>주문 확인, 입금 확인, 상품 배송 및 연락</td></tr>
+          <tr><td>보관 기간</td><td>배송 완료 후 3개월 뒤 파기</td></tr>
+        </table>
+        동의하지 않으실 수 있으나, 이 경우 주문이 어려워요.
+      </details>
+      <p class="err" id="errForm"></p>
+    </section>
+
+    <div class="hp" aria-hidden="true"><label>웹사이트<input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+  </form>
+
+  <section class="done" id="done" hidden>
+    <h2>주문이 접수됐어요 🍊</h2>
+    <p class="no">주문번호 <b id="doneNo"></b></p>
+    <div class="box">
+      <div><span>입금 금액</span><b id="doneTotal"></b></div>
+      <div><span>입금 계좌</span><b id="doneBank"></b></div>
+    </div>
+    <button type="button" class="copy" id="copyBank">계좌번호 복사</button>
+    <p style="font-size:13px;color:var(--sub);margin-top:18px">입금이 확인되면 순서대로 보내드릴게요. 고맙습니다!</p>
+  </section>
+
+  <footer>문의는 주문하신 연락처로 안내드려요.</footer>
+</div>
+
+<div class="bar" id="bar"><button type="submit" form="orderForm" id="submitBtn" disabled>수량을 골라 주세요</button></div>
+
+<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script>
+// ▼ Apps Script를 '웹 앱'으로 배포한 뒤 받은 URL. 비워두면 미리보기 모드로 열려요.
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzNn6RzpqJLISLn-6RzqpzNXIUH4kiOyK64Tk6ah8V_5J5bZoCRYfTEOnBSip_wYMI-/exec';
+
+const DEMO = {
+  ok: true, shopName: '귤 주문서', bank: '○○은행 000-0000-0000 (예금주 ○○○)', shippingFee: 0, maxQty: 20,
+  products: [
+    { name: '귤 10kg', price: 40000, desc: '한 박스' },
+  ],
+};
+
+const $ = id => document.getElementById(id);
+const won = n => Number(n).toLocaleString('ko-KR') + '원';
+let shop = null;
+const qty = {};
+
+async function load() {
+  try {
+    if (!SCRIPT_URL) { $('previewNote').hidden = false; shop = DEMO; }
+    else {
+      const res = await fetch(SCRIPT_URL);
+      shop = await res.json();
+      if (!shop.ok) throw new Error();
+    }
+    if (shop.shopName) { $('shopName').textContent = shop.shopName; document.title = shop.shopName; }
+    renderProducts();
+  } catch (e) {
+    $('products').innerHTML = '<p class="loading">상품을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
+  }
+}
+
+function renderProducts() {
+  const box = $('products');
+  if (!shop.products.length) { box.innerHTML = '<p class="loading">지금은 판매 중인 상품이 없어요.</p>'; return; }
+  box.innerHTML = '';
+  shop.products.forEach((p, i) => {
+    qty[p.name] = 0;
+    const el = document.createElement('div');
+    el.className = 'product';
+    el.innerHTML = `
+      <div class="info">
+        <div class="pname"></div>
+        ${p.desc ? '<div class="pdesc"></div>' : ''}
+        <div class="price">${won(p.price)}</div>
+      </div>
+      <div class="stepper">
+        <button type="button" aria-label="빼기" disabled>−</button>
+        <output>0</output>
+        <button type="button" aria-label="더하기">+</button>
+      </div>`;
+    el.querySelector('.pname').textContent = p.name;
+    if (p.desc) el.querySelector('.pdesc').textContent = p.desc;
+    const [minus, plus] = el.querySelectorAll('button');
+    const out = el.querySelector('output');
+    const set = v => {
+      qty[p.name] = Math.max(0, Math.min(shop.maxQty || 20, v));
+      out.textContent = qty[p.name];
+      minus.disabled = qty[p.name] === 0;
+      plus.disabled = qty[p.name] >= (shop.maxQty || 20);
+      el.classList.toggle('on', qty[p.name] > 0);
+      update();
+    };
+    minus.onclick = () => set(qty[p.name] - 1);
+    plus.onclick = () => set(qty[p.name] + 1);
+    box.appendChild(el);
+  });
+  update();
+}
+
+function totals() {
+  const sub = shop.products.reduce((s, p) => s + p.price * (qty[p.name] || 0), 0);
+  const ship = sub > 0 ? Number(shop.shippingFee) || 0 : 0;
+  return { sub, ship, total: sub + ship };
+}
+
+function update() {
+  const t = totals();
+  $('sumSub').textContent = won(t.sub);
+  $('sumShip').textContent = t.ship ? won(t.ship) : '무료';
+  $('sumTotal').textContent = won(t.total);
+  const btn = $('submitBtn');
+  btn.disabled = t.sub === 0;
+  btn.textContent = t.sub === 0 ? '수량을 골라 주세요' : `${won(t.total)} 주문하기`;
+  if (t.sub) $('errItems').textContent = '';
+}
+
+// 연락처 자동 하이픈
+function formatPhone(v) {
+  const d = v.replace(/\D/g, '').slice(0, 11);
+  if (d.startsWith('02')) return d.replace(/^(02)(\d{0,4})(\d{0,4}).{0,}/, (m, a, b, c) => [a, b, c].filter(Boolean).join('-'));
+  if (d.length < 4) return d;
+  if (d.length < 8) return d.replace(/(\d{3})(\d+)/, '$1-$2');
+  if (d.length === 10) return d.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+  return d.replace(/(\d{3})(\d{4})(\d+)/, '$1-$2-$3');
+}
+['phone', 'recvPhone'].forEach(id => $(id).addEventListener('input', e => { e.target.value = formatPhone(e.target.value); }));
+const validPhone = v => /^0\d{8,10}$/.test(v.replace(/\D/g, ''));
+
+$('same').addEventListener('change', e => { $('recvFields').hidden = e.target.checked; });
+
+$('findAddr').addEventListener('click', () => {
+  new daum.Postcode({
+    oncomplete(data) {
+      $('zip').value = data.zonecode;
+      $('addr').value = data.roadAddress || data.jibunAddress;
+      $('addr2').focus();
+    },
+  }).open();
+});
+$('addr').addEventListener('click', () => $('findAddr').click());
+
+$('orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('errForm');
+  err.textContent = '';
+  const same = $('same').checked;
+  const v = id => $(id).value.trim();
+
+  let msg = '';
+  if (totals().sub === 0) { $('errItems').textContent = '수량을 골라 주세요.'; msg = '수량을 골라 주세요.'; }
+  else if (!v('name')) msg = '주문자 이름을 입력해 주세요.';
+  else if (!validPhone(v('phone'))) msg = '주문자 연락처를 확인해 주세요.';
+  else if (!same && !v('recvName')) msg = '받는 분 이름을 입력해 주세요.';
+  else if (!same && !validPhone(v('recvPhone'))) msg = '받는 분 연락처를 확인해 주세요.';
+  else if (!v('addr')) msg = '주소 찾기로 배송 주소를 입력해 주세요.';
+  else if (!v('addr2')) msg = '상세주소를 입력해 주세요.';
+  else if (!$('agree').checked) msg = '개인정보 수집·이용에 동의해 주세요.';
+  if (msg) { err.textContent = msg; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+
+  const payload = {
+    items: shop.products.filter(p => qty[p.name] > 0).map(p => ({ name: p.name, qty: qty[p.name] })),
+    name: v('name'), phone: v('phone'),
+    recvName: same ? v('name') : v('recvName'),
+    recvPhone: same ? v('phone') : v('recvPhone'),
+    zip: v('zip'), addr: v('addr'), addr2: v('addr2'),
+    memo: v('memo'), payer: v('payer') || v('name'),
+    agree: true, website: $('website').value,
+  };
+
+  const btn = $('submitBtn');
+  btn.disabled = true; btn.textContent = '주문 접수 중…';
+  try {
+    let result;
+    if (!SCRIPT_URL) {
+      await new Promise(r => setTimeout(r, 600));
+      result = { ok: true, orderNo: '미리보기-001', total: totals().total, bank: shop.bank };
+    } else {
+      // text/plain으로 보내야 Apps Script가 CORS 오류 없이 받아요
+      const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+      result = await res.json();
+    }
+    if (!result.ok) throw new Error(result.error || '주문을 접수하지 못했어요.');
+    showDone(result);
+  } catch (ex) {
+    err.textContent = ex.message && !/fetch|network/i.test(ex.message) ? ex.message : '연결이 불안정해요. 잠시 후 다시 시도해 주세요.';
+    update();
+  }
+});
+
+function showDone(r) {
+  $('orderForm').hidden = true;
+  $('bar').hidden = true;
+  $('doneNo').textContent = r.orderNo;
+  $('doneTotal').textContent = won(r.total);
+  $('doneBank').textContent = r.bank;
+  $('done').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('copyBank').addEventListener('click', async () => {
+  const num = (shop.bank.match(/[\d-]{6,}/) || [shop.bank])[0];
+  try { await navigator.clipboard.writeText(num); $('copyBank').textContent = '복사했어요'; }
+  catch { $('copyBank').textContent = num; }
+});
+
+load();
+</script>
+</body>
+</html>
