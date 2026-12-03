@@ -106,6 +106,12 @@
   footer{text-align:center;color:var(--sub);font-size:13px;margin-top:24px}
   footer a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .linkbtn{border:0;background:none;padding:0;margin-top:8px;font:inherit;font-size:13px;color:var(--sub);text-decoration:underline;cursor:pointer}
+  .post-layer{position:fixed;inset:0;background:rgba(42,33,26,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .post-box{background:#fff;width:100%;max-width:520px;height:82vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+  .post-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .post-head button{border:0;background:none;font:inherit;font-weight:700;color:var(--sub);cursor:pointer}
+  #postWrap{flex:1;min-height:0}
 </style>
 </head>
 <body>
@@ -165,6 +171,7 @@
         </div>
         <input type="text" id="addr" placeholder="주소 찾기를 눌러 주세요" readonly style="margin-top:8px">
         <input type="text" id="addr2" placeholder="상세주소 (동·호수 등)" maxlength="100" style="margin-top:8px">
+        <button type="button" class="linkbtn" id="manualAddr">주소 검색이 안 되나요? 직접 입력하기</button>
         <label for="memo">배송 메모 <span class="opt">(선택)</span></label>
         <textarea id="memo" maxlength="200" placeholder="예) 문 앞에 놓아 주세요"></textarea>
       </section>
@@ -229,6 +236,13 @@
   </div>
 
   <footer>문의 <a id="contactLink" href="tel:01086630250">010-8663-0250</a></footer>
+</div>
+
+<div class="post-layer" id="postLayer" hidden>
+  <div class="post-box">
+    <div class="post-head"><b>주소 찾기</b><button type="button" id="postClose">닫기</button></div>
+    <div id="postWrap"></div>
+  </div>
 </div>
 
 <div class="bar" id="bar"><button type="submit" form="orderForm" class="btn" id="submitBtn" disabled>수량을 골라 주세요</button></div>
@@ -360,16 +374,36 @@ const validPhone = v => /^0\d{8,10}$/.test(v.replace(/\D/g, ''));
 
 $('same').addEventListener('change', e => { $('recvFields').hidden = e.target.checked; });
 
+// 주소 찾기: 팝업 대신 화면 안에 띄우고, 안 되면 직접 입력
+function manualAddr() {
+  closePost();
+  $('zip').readOnly = false; $('addr').readOnly = false;
+  $('zip').placeholder = '우편번호 (선택)';
+  $('addr').placeholder = '도로명 주소를 직접 입력해 주세요';
+  $('manualAddr').hidden = true;
+  $('addr').focus();
+}
+function closePost() { $('postLayer').hidden = true; $('postWrap').innerHTML = ''; }
 $('findAddr').addEventListener('click', () => {
-  new daum.Postcode({
-    oncomplete(data) {
-      $('zip').value = data.zonecode;
-      $('addr').value = data.roadAddress || data.jibunAddress;
-      $('addr2').focus();
-    },
-  }).open();
+  if (typeof daum === 'undefined' || !daum.Postcode) { manualAddr(); return; }
+  try {
+    $('postWrap').innerHTML = '';
+    new daum.Postcode({
+      oncomplete(data) {
+        $('zip').value = data.zonecode;
+        $('addr').value = data.roadAddress || data.jibunAddress;
+        closePost();
+        $('addr2').focus();
+      },
+      width: '100%',
+      height: '100%',
+    }).embed($('postWrap'));
+    $('postLayer').hidden = false;
+  } catch (e) { manualAddr(); }
 });
-$('addr').addEventListener('click', () => $('findAddr').click());
+$('postClose').onclick = closePost;
+$('manualAddr').onclick = manualAddr;
+$('addr').addEventListener('click', () => { if ($('addr').readOnly) $('findAddr').click(); });
 
 // ---------- 주문 / 수정 저장 ----------
 $('orderForm').addEventListener('submit', async e => {
@@ -385,7 +419,7 @@ $('orderForm').addEventListener('submit', async e => {
   else if (!validPhone(v('phone'))) msg = '주문자 연락처를 확인해 주세요.';
   else if (!same && !v('recvName')) msg = '받는 분 이름을 입력해 주세요.';
   else if (!same && !validPhone(v('recvPhone'))) msg = '받는 분 연락처를 확인해 주세요.';
-  else if (!v('addr')) msg = '주소 찾기로 배송 주소를 입력해 주세요.';
+  else if (!v('addr')) msg = '배송 주소를 입력해 주세요.';
   else if (!v('addr2')) msg = '상세주소를 입력해 주세요.';
   else if (!$('agree').checked) msg = '개인정보 수집·이용에 동의해 주세요.';
   if (msg) { err.textContent = msg; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
@@ -425,6 +459,8 @@ $('orderForm').addEventListener('submit', async e => {
 
 function resetForm() {
   $('orderForm').reset();
+  $('zip').readOnly = $('addr').readOnly = true;
+  $('manualAddr').hidden = false;
   $('recvFields').hidden = true;
   $('name').readOnly = $('phone').readOnly = false;
   if (shop) shop.products.forEach(p => setters[p.name] && setters[p.name](0));
