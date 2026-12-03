@@ -247,7 +247,7 @@
 
 <div class="bar" id="bar"><button type="submit" form="orderForm" class="btn" id="submitBtn" disabled>수량을 골라 주세요</button></div>
 
-<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script>
 // Apps Script 웹 앱 주소
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzNn6RzpqJLISLn-6RzqpzNXIUH4kiOyK64Tk6ah8V_5J5bZoCRYfTEOnBSip_wYMI-/exec';
@@ -385,10 +385,11 @@ function manualAddr() {
 }
 function closePost() { $('postLayer').hidden = true; $('postWrap').innerHTML = ''; }
 $('findAddr').addEventListener('click', () => {
-  if (typeof daum === 'undefined' || !daum.Postcode) { manualAddr(); return; }
+  const Postcode = (window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode);
+  if (!Postcode) { manualAddr(); return; }
   try {
     $('postWrap').innerHTML = '';
-    new daum.Postcode({
+    new Postcode({
       oncomplete(data) {
         $('zip').value = data.zonecode;
         $('addr').value = data.roadAddress || data.jibunAddress;
